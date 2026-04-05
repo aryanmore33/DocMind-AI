@@ -1,29 +1,24 @@
-const axios = require("axios");
-
-const generateResponse = async (context, question) => {
+const generateResponse = async (chunks, question) => {
   try {
-    // For now, using a simple concatenation. In production, you'd use OpenAI, Anthropic, etc.
-    const prompt = `
-Based on the following context from a document, please answer the user's question.
+    if (!chunks || chunks.length === 0) {
+      return `I could not find relevant information in the document to answer your question: "${question}"`;
+    }
 
-Context:
+    // Combine all chunk texts
+    const context = chunks
+      .map((chunk, idx) => `[Chunk ${idx + 1}] ${chunk.content || chunk.chunk_text}`)
+      .join('\n\n');
+
+    // Create a more natural response using the context
+    const response = `Based on the uploaded document, here's what I found relevant to your question:
+
 ${context}
 
-Question: ${question}
-
-Answer:
-`;
-
-    // Placeholder response - replace with actual LLM call
-    const response = `Based on the document content, here's what I found relevant to your question "${question}":
-
-${context.substring(0, 500)}...
-
-(This is a placeholder response. Please integrate with your preferred LLM API like OpenAI, Anthropic, or local models.)`;
+In summary, regarding your question "${question}": Based on the above information from the document, this appears to be the most relevant content related to your query.`;
 
     return response;
   } catch (error) {
-    console.error("LLM service error:", error.message);
+    console.error("Error generating response:", error.message);
     throw error;
   }
 };

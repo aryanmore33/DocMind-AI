@@ -8,6 +8,6 @@ const { uploadDocument } = require('../controllers/uploadController');
 
 const router = express.Router();
 
-router.post("/", upload.single("file"), uploadDocument);
+router.post("/document", upload.single("file"), uploadDocument);
 
 module.exports = router;

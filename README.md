@@ -56,6 +56,15 @@ pip install -r requirements.txt
 uvicorn app:app --host 0.0.0.0 --port 8000
 ```
 
+### 4. Frontend Setup
+
+```bash
+cd client
+npm install
+npm run dev
+```
+Frontend will run on http://localhost:5173
+
 ## API Endpoints
 
 ### Upload Document
@@ -116,6 +125,26 @@ Response:
 ```
 GET /api/chat/messages/:sessionId
 ```
+
+## Frontend Features
+
+### Document Upload
+- File input with drag-and-drop styling
+- Support for PDF and CSV files
+- Upload progress indicator
+- List of uploaded documents
+
+### Chat Interface
+- Real-time question input
+- Message history with user/assistant distinction
+- Loading states during processing
+- Auto-scroll to latest messages
+- Display of retrieved chunks (optional)
+
+### Session Management
+- Automatic session creation after document upload
+- Persistent chat history
+- Clean UI with Tailwind CSS
 
 ## Workflow
 

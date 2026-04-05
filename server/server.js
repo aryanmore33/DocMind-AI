@@ -7,75 +7,68 @@ const cookieParser = require('cookie-parser');
 const morgan = require('morgan');
 const { Server } = require('socket.io');
 
-
 // Routes
 const uploadRoutes = require('./routes/uploadRoutes');
 const chatRoutes = require('./routes/chatRoutes');
-
 
 // Error Handler
 const errorHandler = require('./middlewares/errorHandler');
 
 const app = express();
 const server = http.createServer(app);
-const PORT = process.env.PORT; // ✅ CHANGE FROM 5000 TO 4000
 
-// ✅ Environment-based HOST
-const HOST =
-  process.env.NODE_ENV === 'production' ? '0.0.0.0' : 'localhost';
+const PORT = process.env.PORT || 4000;
 
-// ✅ Dynamic origins
-const getOriginsFromEnv = (envKey) =>
-  process.env[envKey]?.split(',').map(o => o.trim()) || [];
-
-const FRONTEND_ORIGIN =
-  process.env.NODE_ENV === 'production'
-    ? getOriginsFromEnv('FRONTEND_ORIGIN_PROD')
-    : getOriginsFromEnv('FRONTEND_ORIGIN_DEV');
-
-const io = new Server(server, {
-  cors: {
-    origin: FRONTEND_ORIGIN,
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    credentials: true,
+// ------------------- CORS Setup -------------------
+// Function to allow requests only from your frontend
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like Postman) or from your frontend
+    if (!origin || origin === process.env.FRONTEND_ORIGIN_DEV) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
   },
-});
-
-// ✅ Middlewares
-app.use(cookieParser());
-app.use(cors({
-  origin: ['http://localhost:8080', 'http://localhost:3000', 'http://localhost:4000'],
-  credentials: true,
+  credentials: true, // Allow cookies/auth
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
-}));
+};
 
+// Apply CORS middleware
+app.use(cors(corsOptions));
+
+// ------------------- Middlewares -------------------
+app.use(cookieParser());
 app.use(express.json());
 app.use(bodyParser.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan('dev'));
 
+// ------------------- Socket.IO -------------------
+const io = new Server(server, {
+  cors: {
+    origin: process.env.FRONTEND_ORIGIN_DEV, // frontend origin
+    methods: ['GET', 'POST'],
+    credentials: true,
+  },
+});
 
-// ✅ api
-// const apiRouter = express.Router();
+// ------------------- API Routes -------------------
 app.use("/api/upload", uploadRoutes);
 app.use("/api/chat", chatRoutes);
 
-// app.use(apiRouter);
-
-// ✅ Root route checker
+// ------------------- Root route -------------------
 app.get('/', (req, res) => {
-  res.send('DonMind AI Backend Running ✅');
+  res.send('DocMind AI Backend Running ✅');
 });
 
-
-// ✅ Error handler (must be last)
+// ------------------- Error handler (last) -------------------
 app.use(errorHandler);
 
-// ✅ Start server
-server.listen(PORT, HOST, () => {
-  console.log(`✅ Server running at http://${HOST}:${PORT}`);
+// ------------------- Start server -------------------
+server.listen(PORT, 'localhost', () => {
+  console.log(`✅ Server running at http://localhost:${PORT}`);
 });
 
 module.exports = app;
-

@@ -23,11 +23,12 @@ const createEmbedding = async ({
 
 const findSimilarEmbeddings = async (queryEmbedding, limit = 5) => {
   const query = `
-    SELECT
+    SELECT 
       dc.content,
-      1 - (e.embedding <=> $1) as similarity
+      e.embedding,
+      dc.id as chunk_id
     FROM embeddings e
-    JOIN document_chunks dc ON e.chunk_id = dc.id
+    JOIN document_chunks dc ON dc.id = e.chunk_id
     ORDER BY e.embedding <=> $1
     LIMIT $2
   `;
@@ -40,7 +41,13 @@ const findSimilarEmbeddings = async (queryEmbedding, limit = 5) => {
     limit
   ]);
 
-  return result.rows;
+  // Format rows to include chunk_text for frontend compatibility
+  return result.rows.map(row => ({
+    content: row.content,
+    chunk_text: row.content,  // For frontend compatibility
+    embedding: row.embedding,
+    chunk_id: row.chunk_id
+  }));
 };
 
 module.exports = { createEmbedding, findSimilarEmbeddings };

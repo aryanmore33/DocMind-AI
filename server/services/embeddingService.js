@@ -26,26 +26,50 @@ const processFileEmbeddings = async ({
 
     const { chunks } = response.data;
 
-    // Store each chunk and its embedding
-    for (let i = 0; i < chunks.length; i++) {
-      const { text, embedding } = chunks[i];
+    if (!Array.isArray(chunks)) {
+      throw new Error("Invalid response from embedding service: chunks array missing");
+    }
 
-      // Create chunk
+    if (chunks.length === 0) {
+      console.warn(`Python service returned 0 chunks for document ${documentId}. Response:`, response.data);
+    }
+
+    let storedCount = 0;
+
+    for (let i = 0; i < chunks.length; i++) {
+      const { text, embedding } = chunks[i] || {};
+      const trimmedText = typeof text === "string" ? text.trim() : "";
+
+      if (!text) {
+        console.warn(`Skipping null/undefined chunk at index ${i} for document ${documentId}`);
+        continue;
+      }
+
+      if (!trimmedText) {
+        console.warn(`Skipping empty/whitespace chunk at index ${i} for document ${documentId}`);
+        continue;
+      }
+
+      if (!embedding || !Array.isArray(embedding)) {
+        console.warn(`Skipping chunk at index ${i}: missing or invalid embedding for document ${documentId}`);
+        continue;
+      }
+
       const chunk = await createChunk({
         documentId,
         chunkIndex: i,
-        content: text,
+        content: trimmedText,
       });
 
-      // Create embedding for this chunk
       await createEmbedding({
         chunkId: chunk.id,
         embedding,
       });
+
+      storedCount += 1;
     }
 
-    console.log(`Processed ${chunks.length} chunks for document:`, documentId);
-
+    console.log(`Processed ${storedCount} valid chunks for document:`, documentId);
   } catch (error) {
     console.error("Embedding error:", error.message);
     throw error;

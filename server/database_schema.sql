@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS embeddings (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- If the embeddings table already exists with the wrong dimension, run this migration separately:
+-- ALTER TABLE embeddings ALTER COLUMN embedding TYPE vector(384) USING embedding;
+
 -- Chat sessions table
 CREATE TABLE IF NOT EXISTS chat_sessions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

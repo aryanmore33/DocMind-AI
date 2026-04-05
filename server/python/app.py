@@ -29,8 +29,22 @@ def chunk_text(text, chunk_size=500):
 
 
 def read_csv(file_bytes):
+    """Parse CSV and return list of formatted rows as chunks."""
     df = pd.read_csv(io.BytesIO(file_bytes))
-    return df.to_string()
+    chunks = []
+    
+    for idx, row in df.iterrows():
+        # Format each row as "Name: value, Email: value, ..."
+        row_dict = row.to_dict()
+        formatted_row = ", ".join([
+            f"{key}: {value}" for key, value in row_dict.items() 
+            if pd.notna(value)
+        ])
+        
+        if formatted_row.strip():
+            chunks.append(formatted_row)
+    
+    return chunks  # Return list of formatted rows, not a single string
 
 
 def read_pdf(file_bytes):
@@ -48,17 +62,29 @@ async def embed(file: UploadFile = File(...)):
     content = await file.read()
 
     if file.filename.endswith(".csv"):
-        text = read_csv(content)
+        # For CSV: read_csv returns list of formatted rows
+        chunks = read_csv(content)
+        is_csv = True
     elif file.filename.endswith(".pdf"):
+        # For PDF: read_pdf returns text, then chunk it
         text = read_pdf(content)
+        chunks = chunk_text(text)
+        is_csv = False
     else:
         return {"error": "Unsupported file"}
 
-    chunks = chunk_text(text)
+    if not chunks or len(chunks) == 0:
+        return {
+            "error": "No chunks extracted from file",
+            "chunks": []
+        }
 
     embeddings = []
 
     for chunk in chunks:
+        if not chunk or len(chunk.strip()) == 0:
+            continue
+            
         vector = model.encode(chunk).tolist()
 
         embeddings.append({
@@ -66,22 +92,32 @@ async def embed(file: UploadFile = File(...)):
             "embedding": vector
         })
 
+    if len(embeddings) == 0:
+        return {
+            "error": "No valid embeddings generated",
+            "chunks": []
+        }
+
     return {
-        "chunks": embeddings
+        "chunks": embeddings,
+        "message": f"Generated {len(embeddings)} embeddings"
     }
 
 
 @app.post("/embed-text")
-async def embed_text(request: dict):
-    text = request.get("text")
-    if not text:
-        return {"error": "No text provided"}
+async def embed_text(payload: dict):
+    text = payload.get("text")
+    if not text or len(text.strip()) == 0:
+        return {"error": "No text provided", "embedding": []}
 
-    vector = model.encode(text).tolist()
-
-    return {
-        "embedding": vector
-    }
+    try:
+        vector = model.encode(text).tolist()
+        return {
+            "embedding": vector,
+            "message": f"Generated embedding with {len(vector)} dimensions"
+        }
+    except Exception as e:
+        return {"error": str(e), "embedding": []}
 
 
 # from fastapi import FastAPI, UploadFile, File
