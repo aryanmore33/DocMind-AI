@@ -71,6 +71,19 @@ async def embed(file: UploadFile = File(...)):
     }
 
 
+@app.post("/embed-text")
+async def embed_text(request: dict):
+    text = request.get("text")
+    if not text:
+        return {"error": "No text provided"}
+
+    vector = model.encode(text).tolist()
+
+    return {
+        "embedding": vector
+    }
+
+
 # from fastapi import FastAPI, UploadFile, File
 # from fastapi.middleware.cors import CORSMiddleware
 # from dotenv import load_dotenv

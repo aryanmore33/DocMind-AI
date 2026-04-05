@@ -10,6 +10,7 @@ const { Server } = require('socket.io');
 
 // Routes
 const uploadRoutes = require('./routes/uploadRoutes');
+const chatRoutes = require('./routes/chatRoutes');
 
 
 // Error Handler
@@ -58,6 +59,7 @@ app.use(morgan('dev'));
 // ✅ api
 // const apiRouter = express.Router();
 app.use("/api/upload", uploadRoutes);
+app.use("/api/chat", chatRoutes);
 
 // app.use(apiRouter);
 
