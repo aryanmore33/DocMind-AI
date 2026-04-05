@@ -9,7 +9,7 @@ const { Server } = require('socket.io');
 
 
 // Routes
-
+const uploadRoutes = require('./routes/uploadRoutes');
 
 
 // Error Handler
@@ -17,7 +17,7 @@ const errorHandler = require('./middlewares/errorHandler');
 
 const app = express();
 const server = http.createServer(app);
-const PORT = process.env.PORT || 4000; // ✅ CHANGE FROM 5000 TO 4000
+const PORT = process.env.PORT; // ✅ CHANGE FROM 5000 TO 4000
 
 // ✅ Environment-based HOST
 const HOST =
@@ -56,9 +56,10 @@ app.use(morgan('dev'));
 
 
 // ✅ api
+// const apiRouter = express.Router();
+app.use("/api/upload", uploadRoutes);
 
-
-
+// app.use(apiRouter);
 
 // ✅ Root route checker
 app.get('/', (req, res) => {
